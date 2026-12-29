@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ي<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
@@ -23,7 +23,26 @@ button{width:100%;padding:14px;border:0;border-radius:9px;background:#16a879;col
 <h1>WIFI GUARD AI</h1>
 <p>Wi-Fi Security & Network Analyzer</p>
 </header>
-<main>
+
+<div class="card">
+<h2>🔑 استرجاع كلمة مرور Wi-Fi</h2>
+<p>اقرأ رمز QR الخاص بمشاركة الشبكة لاسترجاع بيانات الاتصال.</p>
+
+<input type="file" id="qrFile" accept="image/*">
+
+<button onclick="readQR()">
+📷 قراءة رمز QR
+</button>
+
+<div class="result" id="qrResult">
+ستظهر بيانات الشبكة هنا.
+</div>
+
+<button onclick="copyWifiPassword()">
+نسخ كلمة المرور
+</button>
+</div>
+  <main>
 
 <div class="card">
 <h2>🛡️ لوحة الحماية</h2>
@@ -76,6 +95,71 @@ placeholder="كلمة المرور الجديدة">
 
 </main>
 
+
+let recoveredPassword = "";
+
+async function readQR() {
+  const file = document.getElementById("qrFile").files[0];
+  const output = document.getElementById("qrResult");
+
+  if (!file) {
+    output.textContent = "اختر صورة QR أولاً";
+    return;
+  }
+
+  if (!("BarcodeDetector" in window)) {
+    output.textContent =
+      "المتصفح لا يدعم قراءة QR مباشرة. استعمل قارئ QR آخر.";
+    return;
+  }
+
+  try {
+    const detector = new BarcodeDetector({
+      formats: ["qr_code"]
+    });
+
+    const bitmap = await createImageBitmap(file);
+    const codes = await detector.detect(bitmap);
+
+    if (!codes.length) {
+      output.textContent = "لم يتم العثور على رمز QR";
+      return;
+    }
+
+    const data = codes[0].rawValue;
+    const ssid = data.match(/(?:^|;)S:((?:\\.|[^;])*)/);
+    const password = data.match(/(?:^|;)P:((?:\\.|[^;])*)/);
+
+    const decode = value =>
+      value.replace(/\\([\\;,:"])/g, "$1");
+
+    recoveredPassword = password
+      ? decode(password[1])
+      : "";
+
+    output.innerHTML =
+      "<p>الشبكة: " +
+      (ssid ? decode(ssid[1]) : "غير معروفة") +
+      "</p><p>كلمة المرور: " +
+      (recoveredPassword
+        ? "تم استخراجها بنجاح"
+        : "غير موجودة في الرمز") +
+      "</p>";
+
+  } catch (error) {
+    output.textContent = "تعذر قراءة الصورة";
+  }
+}
+
+function copyWifiPassword() {
+  if (!recoveredPassword) {
+    alert("لا توجد كلمة مرور مستخرجة");
+    return;
+  }
+
+  navigator.clipboard.writeText(recoveredPassword);
+  alert("تم نسخ كلمة المرور");
+}
 <script>
 function checkPassword(){
 const p=document.getElementById("password").value;
